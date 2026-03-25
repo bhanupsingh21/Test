@@ -1,0 +1,828 @@
+openapi: 3.0.3
+info:
+  title: Tracking Dashboard API
+  version: 1.0.0
+  description: Versioned API for v0 frontend modules backed by PostgreSQL schema "rule book".
+servers:
+  - url: https://34.93.11.104:4001
+security:
+  - bearerAuth: []
+paths:
+  /v1/health:
+    get:
+      tags: [Health]
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+              example:
+                success: true
+                data:
+                  status: ok
+                error: null
+                meta:
+                  requestId: req-123
+                  timestamp: '2026-02-24T12:00:00.000Z'
+
+  /v1/auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Login with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+            example:
+              email: admin@example.com
+              password: Admin@12345
+      responses:
+        '200':
+          description: Login success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+              example:
+                success: true
+                data:
+                  accessToken: jwt-access
+                  refreshToken: jwt-refresh
+                  user:
+                    id: 1
+                    email: admin@example.com
+                    role: admin
+                error: null
+                meta:
+                  requestId: req-123
+                  timestamp: '2026-02-24T12:00:00.000Z'
+
+  /v1/auth/refresh:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Refresh access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+            example:
+              refreshToken: jwt-refresh
+      responses:
+        '200':
+          description: Token refreshed
+
+  /v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+            example:
+              refreshToken: jwt-refresh
+      responses:
+        '200':
+          description: Logged out
+
+  /v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Current user profile
+      responses:
+        '200':
+          description: Profile payload
+
+  /v1/admin/apps:
+    get:
+      tags: [Admin]
+      summary: List app names and mapped frontend IDs
+      responses:
+        '200':
+          description: App registry list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+              example:
+                success: true
+                data:
+                  - app_name: KukuTV
+                    mapped_app_id: null
+                    mapped_source_name: null
+                    mapped_app_id_raw: null
+                    source_info_id: 12
+                    visual_name: KukuTV
+                    logo_url: https://cdn.example.com/kukutv.png
+                error: null
+                meta:
+                  requestId: req-123
+                  timestamp: '2026-02-24T12:00:00.000Z'
+
+  /v1/admin/source-map:
+    post:
+      tags: [Admin]
+      summary: Upsert source mapping
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sourceName, mappedAppId]
+              properties:
+                sourceName:
+                  type: string
+                mappedAppId:
+                  type: string
+                  nullable: true
+            example:
+              sourceName: KukuTV
+              mappedAppId: kukutv
+      responses:
+        '200':
+          description: Mapping updated
+
+  /v1/raydar/ticker:
+    get:
+      tags: [Raydar]
+      summary: Raydar ticker feed
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/TimeRange'
+        - $ref: '#/components/parameters/CompareMode'
+        - $ref: '#/components/parameters/DateFrom'
+        - $ref: '#/components/parameters/DateTo'
+      responses:
+        '200':
+          description: Ticker list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/RadarTickerItem'
+
+  /v1/raydar/signal-summary:
+    get:
+      tags: [Raydar]
+      summary: Raydar signal summary cards
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/TimeRange'
+        - $ref: '#/components/parameters/CompareMode'
+      responses:
+        '200':
+          description: Summary payload
+
+  /v1/raydar/hero-placements:
+    get:
+      tags: [Raydar]
+      summary: Hero placements (section_type=hero)
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/TimeRange'
+        - $ref: '#/components/parameters/CompareMode'
+      responses:
+        '200':
+          description: Hero placements
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/RadarPlacementItem'
+
+  /v1/raydar/rail-placements:
+    get:
+      tags: [Raydar]
+      summary: Rail placements (section_type=bucket)
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/TimeRange'
+        - $ref: '#/components/parameters/CompareMode'
+      responses:
+        '200':
+          description: Rail placements
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/RadarPlacementItem'
+
+  /v1/raydar/content-events:
+    get:
+      tags: [Raydar]
+      summary: Combined placement/notification events
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/TimeRange'
+        - $ref: '#/components/parameters/CompareMode'
+      responses:
+        '200':
+          description: Event stream
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/RadarContentEventItem'
+
+  /v1/raydar/shows/{showId}/detail:
+    get:
+      tags: [Raydar]
+      summary: Show detail sheet payload
+      parameters:
+        - name: showId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Show detail
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RadarShowDetail'
+        '404':
+          description: Not found
+
+  /v1/tv/slides/hero-movers:
+    get:
+      tags: [TV]
+      summary: TV slide data for hero movers
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/TimeRange'
+        - $ref: '#/components/parameters/CompareMode'
+      responses:
+        '200':
+          description: Hero movers
+
+  /v1/tv/slides/top-gainers:
+    get:
+      tags: [TV]
+      summary: TV slide data for top gainers
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/TimeRange'
+        - $ref: '#/components/parameters/CompareMode'
+      responses:
+        '200':
+          description: Top gainers
+
+  /v1/tv/slides/new-entries:
+    get:
+      tags: [TV]
+      summary: TV slide data for new entries
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/TimeRange'
+        - $ref: '#/components/parameters/CompareMode'
+      responses:
+        '200':
+          description: New entries
+
+  /v1/tv/slides/genre-pulse:
+    get:
+      tags: [TV]
+      summary: TV slide data for genre pulse
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/TimeRange'
+      responses:
+        '200':
+          description: Genre pulse
+
+  /v1/content/library:
+    get:
+      tags: [Content]
+      summary: Content library listing
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Source'
+      responses:
+        '200':
+          description: Library list
+
+  /v1/content/search:
+    get:
+      tags: [Content]
+      summary: Content search endpoint
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Source'
+      responses:
+        '200':
+          description: Search results
+
+  /v1/trends/genre-distribution:
+    get:
+      tags: [Trends]
+      summary: Genre distribution metrics
+      parameters:
+        - $ref: '#/components/parameters/Source'
+      responses:
+        '200':
+          description: Distribution data
+
+  /v1/trends/genre-momentum:
+    get:
+      tags: [Trends]
+      summary: Genre momentum leaderboard
+      parameters:
+        - $ref: '#/components/parameters/Source'
+      responses:
+        '200':
+          description: Momentum data
+
+  /v1/insights/summaries:
+    get:
+      tags: [Insights]
+      summary: Narrative summary output
+      parameters:
+        - $ref: '#/components/parameters/Source'
+      responses:
+        '200':
+          description: Summary
+
+  /v1/insights/patterns:
+    get:
+      tags: [Insights]
+      summary: Pattern detection output
+      parameters:
+        - $ref: '#/components/parameters/Source'
+      responses:
+        '200':
+          description: Patterns
+
+  /v1/fasttv:
+    get:
+      tags: [FastTV]
+      summary: Isolated FastTV dataset listing
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Search'
+        - name: showId
+          in: query
+          schema:
+            type: string
+        - name: contentType
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: FastTV list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FastTvItem'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+    Search:
+      name: search
+      in: query
+      schema:
+        type: string
+    Source:
+      name: source
+      in: query
+      schema:
+        type: string
+    TimeRange:
+      name: timeRange
+      in: query
+      schema:
+        type: string
+        enum: [today, yesterday, 7d, 30d]
+    CompareMode:
+      name: compareMode
+      in: query
+      schema:
+        type: string
+        enum: [yesterday, lastWeek]
+    DateFrom:
+      name: dateFrom
+      in: query
+      schema:
+        type: string
+        format: date
+    DateTo:
+      name: dateTo
+      in: query
+      schema:
+        type: string
+        format: date
+
+  schemas:
+    ApiError:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          nullable: true
+        requestId:
+          type: string
+    ApiMeta:
+      type: object
+      properties:
+        requestId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        pagination:
+          type: object
+          properties:
+            page: { type: integer }
+            limit: { type: integer }
+            total: { type: integer }
+            totalPages: { type: integer }
+    ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          nullable: true
+        error:
+          $ref: '#/components/schemas/ApiError'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+      example:
+        success: true
+        data: []
+        error: null
+        meta:
+          requestId: req-123
+          timestamp: '2026-02-24T12:00:00.000Z'
+
+    RadarPlacementItem:
+      type: object
+      properties:
+        showId: { type: string }
+        showName: { type: string }
+        source: { type: string }
+        thumbnailUrl:
+          type: string
+          nullable: true
+        rank:
+          type: integer
+          nullable: true
+        previousRank:
+          type: integer
+          nullable: true
+        sectionType:
+          type: string
+          nullable: true
+        tab:
+          type: string
+          nullable: true
+        tags:
+          type: array
+          items: { type: string }
+        status: { type: string }
+        positionDelta:
+          type: integer
+          nullable: true
+        timestamp:
+          type: string
+          nullable: true
+          format: date-time
+        currentViews:
+          type: integer
+          nullable: true
+        previousViews:
+          type: integer
+          nullable: true
+        showsDetails:
+          $ref: '#/components/schemas/RadarShowsDetails'
+
+    RadarContentEventItem:
+      type: object
+      properties:
+        id: { type: string }
+        showId: { type: string }
+        app: { type: string }
+        timestamp:
+          type: string
+          nullable: true
+          format: date-time
+        eventType: { type: string }
+        detail: { type: string }
+        showsDetails:
+          allOf:
+            - $ref: '#/components/schemas/RadarShowsDetails'
+          nullable: true
+
+    RadarTickerItem:
+      type: object
+      properties:
+        showId: { type: string }
+        showTitle: { type: string }
+        app: { type: string }
+        thumbnailUrl:
+          type: string
+          nullable: true
+        status: { type: string }
+        positionDelta:
+          type: integer
+          nullable: true
+        viewershipDelta:
+          type: integer
+          nullable: true
+        genre:
+          type: string
+          nullable: true
+        currentViews:
+          type: integer
+          nullable: true
+        previousViews:
+          type: integer
+          nullable: true
+        showsDetails:
+          $ref: '#/components/schemas/RadarShowsDetails'
+
+    RadarShowsDetails:
+      type: object
+      properties:
+        id: { type: integer }
+        showId: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+        rank:
+          type: integer
+          nullable: true
+        sectionType:
+          type: string
+          nullable: true
+        tab:
+          type: string
+          nullable: true
+        viewCount:
+          type: integer
+          nullable: true
+        position:
+          type: integer
+          nullable: true
+        popularity:
+          type: integer
+          nullable: true
+        showType:
+          type: string
+          nullable: true
+        descriptor:
+          type: string
+          nullable: true
+        label:
+          type: string
+          nullable: true
+        episodeCount:
+          type: integer
+          nullable: true
+        sourceShowId:
+          type: string
+          nullable: true
+
+    RadarShowDetail:
+      type: object
+      properties:
+        show:
+          type: object
+          properties:
+            id: { type: string }
+            show_name: { type: string }
+            source: { type: string }
+            thumbnail_url:
+              type: string
+              nullable: true
+        heroPlacements:
+          type: array
+          items:
+            type: object
+            properties:
+              rank:
+                type: integer
+                nullable: true
+              tab:
+                type: string
+                nullable: true
+              timestamp:
+                type: string
+                nullable: true
+                format: date-time
+              showsDetails:
+                $ref: '#/components/schemas/RadarShowsDetails'
+        railPlacements:
+          type: array
+          items:
+            type: object
+            properties:
+              rank:
+                type: integer
+                nullable: true
+              tab:
+                type: string
+                nullable: true
+              timestamp:
+                type: string
+                nullable: true
+                format: date-time
+              showsDetails:
+                $ref: '#/components/schemas/RadarShowsDetails'
+        viewCounts:
+          type: array
+          items:
+            type: object
+            properties:
+              value:
+                type: integer
+                nullable: true
+              timestamp:
+                type: string
+                nullable: true
+                format: date-time
+        notifications:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              type: { type: string }
+              source: { type: string }
+              content:
+                type: string
+                nullable: true
+              timestamp:
+                type: string
+                nullable: true
+                format: date-time
+        recentEvents:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              type: { type: string }
+              detail:
+                type: string
+                nullable: true
+              timestamp:
+                type: string
+                nullable: true
+                format: date-time
+
+    FastTvItem:
+      type: object
+      properties:
+        id: { type: integer }
+        episode_id: { type: string }
+        season_id: { type: string }
+        show_id: { type: string }
+        show_name: { type: string }
+        show_thumbnail_url:
+          type: string
+          nullable: true
+        source: { type: string }
+        content_type:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        parent_content_name:
+          type: string
+          nullable: true
+        season:
+          type: integer
+          nullable: true
+        episode_no:
+          type: integer
+          nullable: true
+        genre:
+          type: string
+          nullable: true
+        release_date:
+          type: string
+          nullable: true
+          format: date-time
+        actor:
+          type: string
+          nullable: true
+        director:
+          type: string
+          nullable: true
+        mp4_url:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          nullable: true
+          format: date-time

@@ -1,0 +1,43 @@
+﻿{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "outDir": "dist",
+    "rootDir": ".",
+    "strict": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "types": ["node"]
+  },
+  "include": [
+    "src/server.ts",
+    "src/config/index.ts",
+    "src/middleware/**/*.ts",
+    "src/utils/**/*.ts",
+    "src/db/prisma.ts",
+    "src/modules/**/*.router.ts",
+    "src/modules/**/*.controller.ts",
+    "src/modules/**/*.service.ts",
+    "src/modules/**/*.schema.ts",
+    "src/types/**/*.d.ts",
+    "prisma/seed.ts",
+    "prisma/rbac-sync.ts"
+  ],
+  "exclude": [
+    "dist",
+    "node_modules",
+    "tests",
+    "src/common",
+    "src/modules/**/*.route.ts",
+    "src/modules/admin",
+    "src/modules/content",
+    "src/modules/fasttv",
+    "src/modules/health",
+    "src/modules/insights",
+    "src/modules/radar",
+    "src/modules/tv"
+  ]
+}

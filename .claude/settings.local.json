@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find /Users/bhanupratapsingh/Documents/Bhanu Work/Ray-Dar-staging -path */node_modules -prune -o -type f \\\\\\(-name *.png -o -name *.svg -o -name *.ico -o -name *.jpg \\\\\\) -print)"
+    ]
+  }
+}

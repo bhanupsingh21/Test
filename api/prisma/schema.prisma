@@ -1,0 +1,232 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model ShowsMaster {
+  id             BigInt         @id @default(autoincrement())
+  show_name      String
+  source         String         @default("KukuTV")
+  slug           String?
+  source_show_id String?
+  fasttv         Fasttv[]
+  showsDetails   ShowsDetails[]
+  viewCounts     ViewCount[]
+  showThumbnail  ShowThumbnail?
+
+  @@unique([show_name, source])
+  @@unique([show_name, source], map: "uq_shows_master_name_source")
+  @@map("shows_master")
+}
+
+model Fasttv {
+  id                  Int         @id @default(autoincrement())
+  episode_id          String      @unique @db.VarChar(50)
+  season_id           String      @db.VarChar(50)
+  show_id             BigInt
+  content_type        String?     @db.VarChar(50)
+  title               String?     @db.VarChar(255)
+  parent_content_name String?     @db.VarChar(255)
+  season              Int?
+  episode_no          Int?
+  genre               String?     @db.VarChar(255)
+  release_date        DateTime?   @db.Date
+  actor               String?
+  director            String?     @db.VarChar(255)
+  mp4_url             String?
+  created_at          DateTime?   @default(now()) @db.Timestamp(6)
+  status              String?     @default("pending") @db.VarChar(20)
+  show                ShowsMaster @relation(fields: [show_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("fasttv")
+}
+
+model ShowsDetails {
+  id             Int         @id @default(autoincrement())
+  show_id        BigInt
+  tags           String[]
+  rank           Int?
+  section_type   String?
+  tab            String?
+  date           DateTime    @db.Date
+  time           DateTime    @db.Time(6)
+  view_count     BigInt?
+  position       Int?
+  popularity     BigInt?
+  show_type      String?
+  descriptor     String?
+  label          String?
+  episode_count  Int?
+  source_show_id String?
+  show           ShowsMaster @relation(fields: [show_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([show_id, section_type, tab, date, time, position], map: "shows_details_unique_key")
+  @@map("shows_details")
+}
+
+model ViewCount {
+  id         Int         @id @default(autoincrement())
+  show_id    BigInt
+  view_count BigInt?
+  date       DateTime    @db.Date
+  time       DateTime    @db.Time(6)
+  show       ShowsMaster @relation(fields: [show_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([show_id, date, time])
+  @@map("view_count")
+}
+
+model Notification {
+  id                Int      @id @default(autoincrement())
+  notification_type String
+  content           String?
+  source            String
+  date              DateTime @db.Date
+  time              DateTime @db.Time(6)
+  title             String?
+  package_name      String?
+
+  @@unique([package_name, title, date, time], map: "notifications_unique")
+  @@map("notifications")
+}
+
+model User {
+  id         Int        @id(map: "users_reordered_pkey") @default(autoincrement())
+  name       String?
+  email      String     @unique(map: "users_reordered_email_key")
+  password   String     @map("password")
+  updated_at DateTime   @updatedAt @db.Timestamp(6)
+  created_at DateTime   @default(now()) @db.Timestamp(6)
+  userRoles  UserRole[]
+
+  @@map("users")
+}
+
+model ShowThumbnail {
+  show_id       BigInt      @id
+  show_name     String
+  thumbnail_url String
+  updated_at    DateTime    @default(now()) @db.Timestamp(6)
+  show          ShowsMaster @relation(fields: [show_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([show_name])
+  @@map("show_thumbnails")
+}
+
+model SourceInfo {
+  id           Int     @id @default(autoincrement())
+  app_name     String
+  package_name String
+  logo         String?
+
+  @@map("source_info")
+}
+
+model AppUser {
+  id            Int               @id @default(autoincrement())
+  email         String            @unique
+  password_hash String
+  is_active     Boolean           @default(true)
+  token_version Int               @default(0)
+  created_at    DateTime          @default(now()) @db.Timestamp(6)
+  updated_at    DateTime          @updatedAt @db.Timestamp(6)
+  roles         AppUserRole[]
+  refreshTokens AppRefreshToken[]
+
+  @@map("app_users")
+}
+
+model AppRole {
+  id         Int           @id @default(autoincrement())
+  role_name  String        @unique
+  created_at DateTime      @default(now()) @db.Timestamp(6)
+  userRoles  AppUserRole[]
+
+  @@map("app_roles")
+}
+
+model AppUserRole {
+  user_id    Int
+  role_id    Int
+  created_at DateTime @default(now()) @db.Timestamp(6)
+
+  user AppUser @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  role AppRole @relation(fields: [role_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, role_id])
+  @@map("app_user_roles")
+}
+
+model AppRefreshToken {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  token_hash String
+  expires_at DateTime  @db.Timestamp(6)
+  revoked_at DateTime? @db.Timestamp(6)
+  created_at DateTime  @default(now()) @db.Timestamp(6)
+
+  user AppUser @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id], map: "app_refresh_tokens_user_idx")
+  @@index([token_hash], map: "app_refresh_tokens_hash_idx")
+  @@map("app_refresh_tokens")
+}
+
+model SourceMap {
+  source_name   String   @id
+  mapped_app_id String?
+  created_at    DateTime @default(now()) @db.Timestamp(6)
+  updated_at    DateTime @default(now()) @updatedAt @db.Timestamp(6)
+
+  @@map("source_map")
+}
+
+model Permission {
+  id              Int              @id @default(autoincrement())
+  module_id       String           @db.VarChar(50)
+  permission_key  String           @db.VarChar(100)
+  description     String?          @db.VarChar(255)
+  rolePermissions RolePermission[]
+
+  @@unique([module_id, permission_key])
+  @@map("permissions")
+}
+
+model Role {
+  id              Int              @id @default(autoincrement())
+  module_id       String           @db.VarChar(50)
+  role_name       String           @db.VarChar(100)
+  display_name    String?          @db.VarChar(100)
+  description     String?
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+
+  @@unique([module_id, role_name])
+  @@map("roles")
+}
+
+model RolePermission {
+  role_id       Int
+  permission_id Int
+
+  role       Role       @relation(fields: [role_id], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permission_id], references: [id], onDelete: Cascade)
+
+  @@id([role_id, permission_id])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  user_id Int
+  role_id Int
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [role_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, role_id])
+  @@map("user_roles")
+}

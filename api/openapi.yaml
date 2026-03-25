@@ -1,0 +1,993 @@
+﻿openapi: 3.0.3
+info:
+  title: creative_os API
+  version: 1.0.0
+  description: Backend API for Content Library, Genre Trends, Auth, and Notifications.
+servers:
+  - url: http://localhost:3001
+security:
+  - bearerAuth: []
+paths:
+  /v1/auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Login with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: admin@example.com
+              password: Password@123
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthLoginResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /v1/auth/refresh:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Refresh access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+            example:
+              token: refresh.jwt.token
+      responses:
+        '200':
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRefreshResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current user
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMeResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /v1/shows:
+    get:
+      tags: [Shows]
+      summary: List shows with filters and pagination
+      parameters:
+        - $ref: '#/components/parameters/apps'
+        - $ref: '#/components/parameters/genre'
+        - $ref: '#/components/parameters/hooks'
+        - $ref: '#/components/parameters/tone'
+        - $ref: '#/components/parameters/cliffhanger'
+        - $ref: '#/components/parameters/adLevel'
+        - $ref: '#/components/parameters/language'
+        - $ref: '#/components/parameters/search'
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Paginated shows list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShowsListResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+    post:
+      tags: [Shows]
+      summary: Create a show and metadata
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateShowRequest'
+      responses:
+        '200':
+          description: Show created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShowDetailResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '409':
+          $ref: '#/components/responses/DuplicateShowNameError'
+
+  /v1/shows/stats:
+    get:
+      tags: [Shows]
+      summary: Get quick stats cards data
+      responses:
+        '200':
+          description: Stats payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShowsStatsResponse'
+
+  /v1/shows/featured:
+    get:
+      tags: [Shows]
+      summary: Get top 5 shows by viewership
+      responses:
+        '200':
+          description: Featured shows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShowsListResponse'
+
+  /v1/shows/{id}:
+    get:
+      tags: [Shows]
+      summary: Get full show detail
+      parameters:
+        - $ref: '#/components/parameters/showId'
+      responses:
+        '200':
+          description: Show detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShowDetailResponse'
+        '404':
+          $ref: '#/components/responses/ShowNotFoundError'
+    patch:
+      tags: [Shows]
+      summary: Update show metadata
+      parameters:
+        - $ref: '#/components/parameters/showId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateShowRequest'
+      responses:
+        '200':
+          description: Updated show detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShowDetailResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/ShowNotFoundError'
+    delete:
+      tags: [Shows]
+      summary: Delete show and dependent fasttv rows
+      parameters:
+        - $ref: '#/components/parameters/showId'
+      responses:
+        '200':
+          description: Deletion status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteShowResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/ShowNotFoundError'
+
+  /v1/trends/genre-distribution:
+    get:
+      tags: [Trends]
+      summary: Pie chart genre distribution
+      parameters:
+        - $ref: '#/components/parameters/trendsApps'
+        - $ref: '#/components/parameters/range'
+      responses:
+        '200':
+          description: Genre distribution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendsGenreDistributionResponse'
+
+  /v1/trends/genre-momentum:
+    get:
+      tags: [Trends]
+      summary: Momentum table by genre
+      parameters:
+        - $ref: '#/components/parameters/trendsApps'
+        - $ref: '#/components/parameters/range'
+      responses:
+        '200':
+          description: Genre momentum
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendsGenreMomentumResponse'
+
+  /v1/trends/genre-timeseries:
+    get:
+      tags: [Trends]
+      summary: Area chart timeseries
+      parameters:
+        - $ref: '#/components/parameters/trendsApps'
+        - $ref: '#/components/parameters/range'
+        - $ref: '#/components/parameters/genres'
+      responses:
+        '200':
+          description: Genre time series
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendsGenreTimeseriesResponse'
+
+  /v1/trends/hook-analysis:
+    get:
+      tags: [Trends]
+      summary: Hook performance rankings
+      parameters:
+        - $ref: '#/components/parameters/trendsApps'
+        - $ref: '#/components/parameters/range'
+      responses:
+        '200':
+          description: Hook analysis
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendsHookAnalysisResponse'
+
+  /v1/trends/app-genre-matrix:
+    get:
+      tags: [Trends]
+      summary: App x genre heatmap matrix
+      parameters:
+        - $ref: '#/components/parameters/trendsApps'
+        - $ref: '#/components/parameters/range'
+      responses:
+        '200':
+          description: App genre matrix
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendsAppGenreMatrixResponse'
+
+  /v1/trends/app-specialization:
+    get:
+      tags: [Trends]
+      summary: App specialization radar values
+      parameters:
+        - $ref: '#/components/parameters/trendsApps'
+        - $ref: '#/components/parameters/range'
+      responses:
+        '200':
+          description: App specialization percentages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendsAppSpecializationResponse'
+
+  /v1/trends/insights:
+    get:
+      tags: [Trends]
+      summary: Auto-generated insights
+      parameters:
+        - $ref: '#/components/parameters/trendsApps'
+        - $ref: '#/components/parameters/range'
+      responses:
+        '200':
+          description: Insight cards
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendsInsightsResponse'
+
+  /v1/notifications:
+    get:
+      tags: [Notifications]
+      summary: List notifications with pagination
+      parameters:
+        - $ref: '#/components/parameters/showIdFilter'
+        - $ref: '#/components/parameters/typeFilter'
+        - $ref: '#/components/parameters/sourceFilter'
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Paginated notifications
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationsListResponse'
+    post:
+      tags: [Notifications]
+      summary: Create a notification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateNotificationRequest'
+      responses:
+        '200':
+          description: Notification created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationDetailResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /v1/notifications/{id}:
+    get:
+      tags: [Notifications]
+      summary: Get single notification
+      parameters:
+        - $ref: '#/components/parameters/notificationId'
+      responses:
+        '200':
+          description: Notification detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationDetailResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    delete:
+      tags: [Notifications]
+      summary: Delete notification
+      parameters:
+        - $ref: '#/components/parameters/notificationId'
+      responses:
+        '200':
+          description: Deletion status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteNotificationResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    apps:
+      name: apps
+      in: query
+      schema: { type: string }
+      description: Comma-separated app_ids (e.g. reelshort,dramabox)
+    genre:
+      name: genre
+      in: query
+      schema: { type: string }
+      description: Genre filter
+    hooks:
+      name: hooks
+      in: query
+      schema: { type: string }
+      description: Comma-separated hooks
+    tone:
+      name: tone
+      in: query
+      schema: { type: string }
+    cliffhanger:
+      name: cliffhanger
+      in: query
+      schema: { type: string }
+    adLevel:
+      name: adLevel
+      in: query
+      schema: { type: string }
+    language:
+      name: language
+      in: query
+      schema: { type: string, enum: [English, Hindi] }
+    search:
+      name: search
+      in: query
+      schema: { type: string }
+    sort:
+      name: sort
+      in: query
+      schema:
+        type: string
+        enum: [viewership-desc, viewership-asc, episodes-desc, episodes-asc, title-asc, title-desc, trending]
+    page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    showId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    trendsApps:
+      name: apps
+      in: query
+      schema: { type: string }
+      description: Comma-separated app_ids. Defaults to all apps.
+    range:
+      name: range
+      in: query
+      schema: { type: string, enum: [7d, 14d, 30d], default: 14d }
+    genres:
+      name: genres
+      in: query
+      schema: { type: string }
+      description: Comma-separated genres to include in time series.
+    showIdFilter:
+      name: showId
+      in: query
+      schema: { type: integer }
+    typeFilter:
+      name: type
+      in: query
+      schema: { type: string, enum: [payment, advertisement, show] }
+    sourceFilter:
+      name: source
+      in: query
+      schema: { type: string }
+    notificationId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+
+  responses:
+    ValidationError:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    UnauthorizedError:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ForbiddenError:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFoundError:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ShowNotFoundError:
+      description: Show not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    DuplicateShowNameError:
+      description: Duplicate show name
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+
+  schemas:
+    Meta:
+      type: object
+      properties:
+        requestId: { type: string, example: a9f8f7de-4de0-4a10-8c4b-5c2883f347fe }
+        timestamp: { type: string, format: date-time, example: '2026-03-11T11:30:00.000Z' }
+
+    Pagination:
+      type: object
+      properties:
+        page: { type: integer, example: 1 }
+        limit: { type: integer, example: 20 }
+        total: { type: integer, example: 150 }
+        totalPages: { type: integer, example: 8 }
+
+    ErrorObject:
+      type: object
+      properties:
+        code: { type: string, example: SHOW_NOT_FOUND }
+        message: { type: string, example: Show with id 123 not found }
+
+    ErrorEnvelope:
+      type: object
+      properties:
+        success: { type: boolean, example: false }
+        data:
+          nullable: true
+          example: null
+        error:
+          $ref: '#/components/schemas/ErrorObject'
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+
+    RefreshRequest:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string }
+
+    AuthUser:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        email: { type: string, example: admin@example.com }
+        role: { type: string, enum: [admin, viewer], example: admin }
+
+    AuthLoginData:
+      type: object
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        user:
+          $ref: '#/components/schemas/AuthUser'
+
+    AuthLoginResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          $ref: '#/components/schemas/AuthLoginData'
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    AuthRefreshResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            accessToken: { type: string }
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    AuthMeResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            id: { type: integer, example: 1 }
+            email: { type: string, example: admin@example.com }
+            role: { type: string, example: admin }
+            createdAt: { type: string, format: date-time }
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    Viewership:
+      type: object
+      properties:
+        current: { type: integer, example: 2400000 }
+        previousDay: { type: integer, example: 2200000 }
+        change: { type: number, format: float, example: 9.09 }
+        history:
+          type: array
+          items: { type: integer }
+          example: [1800000, 1900000, 2100000, 2200000, 2400000]
+
+    ShowListItem:
+      type: object
+      properties:
+        id: { type: string, example: '123' }
+        title: { type: string, example: My Love Story }
+        app: { type: string, example: reelshort }
+        genre: { type: string, example: Romance }
+        hooks:
+          type: array
+          items: { type: string }
+        tone: { type: string, nullable: true, example: Dramatic }
+        cliffhangerStyle: { type: string, nullable: true, example: Reveal }
+        advertisingIntensity: { type: string, nullable: true, example: Mid }
+        language: { type: string, nullable: true, example: Hindi }
+        episodeCount: { type: integer, example: 48 }
+        thumbnailColor: { type: string, nullable: true, example: '#E11D48' }
+        source: { type: string, example: ReelShort }
+        viewership:
+          $ref: '#/components/schemas/Viewership'
+
+    ShowDetail:
+      allOf:
+        - $ref: '#/components/schemas/ShowListItem'
+        - type: object
+          properties:
+            sections:
+              type: array
+              items:
+                type: object
+                properties:
+                  sectionType: { type: string, example: trending }
+                  tab: { type: string, example: Popular }
+                  rank: { type: integer, example: 1 }
+                  date: { type: string, format: date, example: '2024-01-15' }
+            latestEpisodes:
+              type: array
+              items:
+                type: object
+                properties:
+                  episodeId: { type: string, example: EP001 }
+                  title: { type: string, example: Episode 1 }
+                  episodeNo: { type: integer, example: 1 }
+                  season: { type: integer, example: 1 }
+                  releaseDate: { type: string, nullable: true, format: date }
+
+    ShowsListResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShowListItem'
+        error:
+          nullable: true
+          example: null
+        meta:
+          allOf:
+            - $ref: '#/components/schemas/Meta'
+            - type: object
+              properties:
+                pagination:
+                  $ref: '#/components/schemas/Pagination'
+
+    ShowDetailResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          $ref: '#/components/schemas/ShowDetail'
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    ShowsStatsResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            totalShows: { type: integer, example: 87 }
+            totalViewership: { type: integer, example: 142000000 }
+            avgEpisodes: { type: integer, example: 42 }
+            topGenre: { type: string, example: Romance }
+            appsCount: { type: integer, example: 4 }
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    DeleteShowResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            id: { type: string, example: '123' }
+            deleted: { type: boolean, example: true }
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    CreateShowRequest:
+      type: object
+      required: [title, app, genre, hooks]
+      properties:
+        title: { type: string, example: My Love Story }
+        source: { type: string, example: ReelShort }
+        app: { type: string, example: reelshort }
+        genre: { type: string, example: Romance }
+        hooks:
+          type: array
+          items: { type: string }
+          example: [love-triangle, fake-relationship]
+        tone: { type: string, example: Dramatic }
+        cliffhangerStyle: { type: string, example: Reveal }
+        advertisingIntensity: { type: string, example: Mid }
+        language: { type: string, example: Hindi }
+        thumbnailColor: { type: string, example: '#E11D48' }
+
+    UpdateShowRequest:
+      type: object
+      properties:
+        title: { type: string }
+        source: { type: string }
+        app: { type: string }
+        genre: { type: string }
+        hooks:
+          type: array
+          items: { type: string }
+        tone: { type: string }
+        cliffhangerStyle: { type: string }
+        advertisingIntensity: { type: string }
+        language: { type: string }
+        thumbnailColor: { type: string }
+
+    TrendsGenreDistributionResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  name: { type: string, example: Romance }
+                  value: { type: integer, example: 24 }
+                  percentage: { type: integer, example: 28 }
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    TrendsGenreMomentumResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  genre: { type: string, example: Romance }
+                  showCount: { type: integer, example: 24 }
+                  totalViewership: { type: integer, example: 48000000 }
+                  avgViewership: { type: integer, example: 2000000 }
+                  change: { type: number, format: float, example: 12.5 }
+                  topShow:
+                    type: object
+                    properties:
+                      id: { type: string, example: '1' }
+                      title: { type: string, example: My Love Story }
+                      app: { type: string, example: reelshort }
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    TrendsGenreTimeseriesResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  date: { type: string, format: date, example: '2024-01-08' }
+                  Romance: { type: integer, example: 4800000 }
+                  Thriller: { type: integer, example: 3200000 }
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    TrendsHookAnalysisResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  hook: { type: string, example: love-triangle }
+                  count: { type: integer, example: 18 }
+                  avgViewership: { type: integer, example: 2400000 }
+                  totalViewership: { type: integer, example: 43200000 }
+                  topShow:
+                    type: object
+                    properties:
+                      id: { type: string, example: '1' }
+                      title: { type: string, example: Love Trap }
+                      app: { type: string, example: dramabox }
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    TrendsAppGenreMatrixResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  app: { type: string, example: reelshort }
+                  Romance: { type: integer, example: 8 }
+                  Revenge: { type: integer, example: 3 }
+                  Thriller: { type: integer, example: 5 }
+                  total: { type: integer, example: 26 }
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    TrendsAppSpecializationResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  genre: { type: string, example: Romance }
+                  reelshort: { type: number, example: 31 }
+                  dramabox: { type: number, example: 45 }
+                  pocketfm: { type: number, example: 12 }
+                  shortmax: { type: number, example: 28 }
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    TrendsInsightsResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  type: { type: string, enum: [positive, warning, info], example: positive }
+                  title: { type: string, example: Romance is surging }
+                  description: { type: string, example: Up 12.5% with 24 active shows }
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    CreateNotificationRequest:
+      type: object
+      required: [showId, type, source, date, time]
+      properties:
+        showId: { type: integer, example: 1 }
+        type: { type: string, enum: [payment, advertisement, show], example: show }
+        content: { type: string, example: Promo banner pushed live }
+        source: { type: string, example: ReelShort }
+        date: { type: string, format: date, example: '2024-01-15' }
+        time: { type: string, example: '09:30:00' }
+
+    NotificationItem:
+      type: object
+      properties:
+        id: { type: integer, example: 11 }
+        showId: { type: string, example: '1' }
+        showTitle: { type: string, example: My Love Story }
+        type: { type: string, example: show }
+        content: { type: string, nullable: true }
+        source: { type: string, example: ReelShort }
+        date: { type: string, format: date }
+        time: { type: string, example: '09:30:00' }
+
+    NotificationsListResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationItem'
+        error:
+          nullable: true
+          example: null
+        meta:
+          allOf:
+            - $ref: '#/components/schemas/Meta'
+            - type: object
+              properties:
+                pagination:
+                  $ref: '#/components/schemas/Pagination'
+
+    NotificationDetailResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          $ref: '#/components/schemas/NotificationItem'
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    DeleteNotificationResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            id: { type: integer, example: 11 }
+            deleted: { type: boolean, example: true }
+        error:
+          nullable: true
+          example: null
+        meta:
+          $ref: '#/components/schemas/Meta'

@@ -1,0 +1,514 @@
+================================================================
+         DATABASE RULE BOOK — creative_os (PostgreSQL)
+         Owner: hungama | Version: 1.0
+================================================================
+
+
+----------------------------------------------------------------
+1. TABLE ARCHITECTURE
+----------------------------------------------------------------
+
+The database has 5 tables:
+
+  - shows_master    →  MASTER TABLE (parent)
+  - fasttv          →  Associated Table
+  - shows_details   →  Associated Table
+  - view_count      →  Associated Table
+  - notifications   →  Associated Table
+
+The shows_master table is the ROOT of everything.
+Before inserting data into any other table, the show MUST
+exist in shows_master first.
+
+
+----------------------------------------------------------------
+2. MASTER TABLE — shows_master
+----------------------------------------------------------------
+
+This is the central/parent table. All other tables are linked
+to this table using its primary key (id).
+
+COLUMNS:
+
+  id
+  ├── Type     : bigint
+  ├── Nullable : NOT NULL
+  ├── Role     : PRIMARY KEY (auto-generated via sequence)
+  └── Rule     : This is the main identifier for every show.
+                 Every other table (fasttv, shows_details,
+                 view_count) uses this id as a FOREIGN KEY
+                 to link their data back to the correct show.
+                 It is the single key that maps all tables
+                 together.
+
+  show_name
+  ├── Type     : text
+  ├── Nullable : NOT NULL
+  ├── Role     : UNIQUE
+  └── Rule     : Defines the title/name of the show.
+                 No two shows can have the same name.
+                 This is the human-readable identity of a show.
+
+  source
+  ├── Type     : text
+  ├── Nullable : NOT NULL
+  ├── Default  : 'KukuTV'
+  └── Rule     : Defines where the show is running —
+                 i.e., which app or platform is streaming it
+                 (e.g., KukuTV, FastTV, HungamaPlay, etc).
+                 Tells us the origin/platform of the show.
+
+
+----------------------------------------------------------------
+3. HOW shows_master CONNECTS TO OTHER TABLES
+----------------------------------------------------------------
+
+shows_master.id  ──────────────────────────────────────────────
+                  │
+                  ├──► fasttv.show_id
+                  │     Link: fasttv.show_id = shows_master.id
+                  │     Meaning: Each episode/content in fasttv
+                  │     belongs to a show in the master table.
+                  │
+                  ├──► shows_details.show_id
+                  │     Link: shows_details.show_id = shows_master.id
+                  │     Meaning: Each scheduling/section entry
+                  │     in shows_details belongs to a show.
+                  │     ON DELETE CASCADE — if show is deleted,
+                  │     all its details are auto-deleted.
+                  │
+                  ├──► view_count.show_id
+                  │     Link: view_count.show_id = shows_master.id
+                  │     Meaning: Each view count entry belongs
+                  │     to a show in the master table.
+                  │     ON DELETE CASCADE — if show is deleted,
+                  │     all its view records are auto-deleted.
+                  │
+                  └──► notifications.show_id
+                        Link: notifications.show_id = shows_master.id
+                        Meaning: Each notification is linked to
+                        a show in the master table.
+
+SIMPLE RULE:
+  shows_master.id is the ONE key that ties all tables together.
+  If you want data about a show from any table, you always
+  filter by show_id = shows_master.id
+
+
+----------------------------------------------------------------
+4. ASSOCIATED TABLE — fasttv
+----------------------------------------------------------------
+
+Stores episode level data for the FastTV platform.
+Each row represents one unique episode or content item
+linked to a show in the master table.
+
+COLUMNS:
+
+  id
+  ├── Type     : integer
+  ├── Nullable : NOT NULL
+  └── Rule     : Serial number / unique row identifier for
+                 this table. Just a number to uniquely
+                 identify each record in fasttv.
+
+  episode_id
+  ├── Type     : character varying(50)
+  ├── Nullable : NOT NULL
+  ├── Role     : UNIQUE
+  └── Rule     : The unique ID of that particular episode.
+                 Every episode has its own different ID.
+                 No two episodes can ever share the same
+                 episode_id, even across different shows.
+
+  season_id
+  ├── Type     : character varying(50)
+  ├── Nullable : NOT NULL
+  └── Rule     : The ID of the season this episode belongs to.
+                 Identifies which season bucket this episode
+                 is grouped under.
+
+  show_id
+  ├── Type     : bigint
+  ├── Nullable : NOT NULL
+  ├── Role     : FOREIGN KEY → shows_master(id)
+  └── Rule     : The id from the master table. Tells us which
+                 show this episode belongs to. This is the
+                 main link that connects fasttv data back
+                 to the correct show in shows_master.
+
+  content_type
+  ├── Type     : character varying(50)
+  ├── Nullable : Nullable
+  └── Rule     : Tells us what kind of content this row is.
+                 Whether it is a full episode, a trailer,
+                 a clip, a promo, or any other content format.
+                 Example: 'episode', 'trailer', 'clip'
+
+  title
+  ├── Type     : character varying(255)
+  ├── Nullable : Nullable
+  └── Rule     : The name of the episode. This is the title
+                 that appears for that specific episode,
+                 not the show name.
+                 Example: 'The Final Showdown - Ep 5'
+
+  parent_content_name
+  ├── Type     : character varying(255)
+  ├── Nullable : Nullable
+  └── Rule     : The name of the show/series this episode
+                 belongs to. This is the parent show name —
+                 same as show_name in shows_master.
+                 Example: 'Mirzapur', 'Sacred Games'
+
+  season
+  ├── Type     : integer
+  ├── Nullable : Nullable
+  └── Rule     : The season number this episode is part of.
+                 Example: season = 2 means Season 2.
+
+  episode_no
+  ├── Type     : integer
+  ├── Nullable : Nullable
+  └── Rule     : The episode number within that season.
+                 Example: episode_no = 5 means it is the
+                 5th episode of that season.
+
+  genre
+  ├── Type     : character varying(255)
+  ├── Nullable : Nullable
+  └── Rule     : Tags that define the genre of this content.
+                 Tells us what category or type of content
+                 it is.
+                 Example: 'Drama', 'Thriller', 'Comedy'
+
+  release_date
+  ├── Type     : date
+  ├── Nullable : Nullable
+  └── Rule     : The actual date on which this episode was
+                 officially released / made available
+                 to the audience.
+
+  actor
+  ├── Type     : text
+  ├── Nullable : Nullable
+  └── Rule     : The cast of the episode. Contains the names
+                 of the actors who appeared in this content.
+                 Example: 'Pankaj Tripathi, Ali Fazal'
+
+  director
+  ├── Type     : character varying(255)
+  ├── Nullable : Nullable
+  └── Rule     : The name of the person who directed
+                 this episode or content.
+
+  mp4_url
+  ├── Type     : text
+  ├── Nullable : Nullable
+  └── Rule     : The URL pointing to the MP4 video file
+                 of this episode. This is the actual
+                 playback link for the content.
+
+  created_at
+  ├── Type     : timestamp without time zone
+  ├── Nullable : Nullable
+  ├── Default  : now()
+  └── Rule     : The date and time on which this record
+                 was pushed/inserted into the database.
+                 It is NOT the release date of the episode —
+                 it is simply when the data entry was made
+                 in the DB. Default is the current timestamp.
+
+KEY RULE:
+  episode_id must be globally unique — no two episodes
+  can share the same episode_id, even across different shows.
+  fasttv does NOT have ON DELETE CASCADE — so if a show is
+  deleted from shows_master, fasttv records must be manually
+  deleted first.
+
+
+----------------------------------------------------------------
+5. ASSOCIATED TABLE — shows_details
+----------------------------------------------------------------
+
+Stores section and tab level details for shows as they appear
+inside an application. Each row tells us where a show was
+placed, how it was ranked, and what it represented at a
+specific point in time.
+
+One show can have MULTIPLE entries here — because the same
+show can appear in different sections, tabs, or on different
+dates/times.
+
+COLUMNS:
+
+  id
+  ├── Type     : integer
+  ├── Nullable : NOT NULL
+  └── Rule     : Just a serial number / unique row identifier
+                 for this table. It has no relation to the
+                 show itself — it's just to uniquely identify
+                 each entry in this table.
+
+  show_id
+  ├── Type     : integer
+  ├── Nullable : NOT NULL
+  ├── Role     : FOREIGN KEY → shows_master(id)
+  └── Rule     : The id from the master table. This maps the
+                 entry back to the correct show via show_name.
+                 show_id = shows_master.id = identity of show.
+
+  view_count
+  ├── Type     : text
+  ├── Nullable : Nullable
+  └── Rule     : Total view count of the show coming from
+                 its source platform. This is the number of
+                 views the show has received on that source
+                 app or platform at the time of this entry.
+
+  tags
+  ├── Type     : text[] (array)
+  ├── Nullable : Nullable
+  └── Rule     : Defines the genre, category, and content type
+                 of that particular show. Multiple tags can be
+                 stored together as an array.
+                 Example: ['Drama', 'Romance', 'Hindi', 'Series']
+                 These help in filtering and discovery of shows.
+
+  rank
+  ├── Type     : integer
+  ├── Nullable : Nullable
+  └── Rule     : The position/rank assigned to the show
+                 within the application. Tells us where the
+                 show was placed in its section.
+                 Example: rank = 1 means it was the top show
+                 in that section at that point in time.
+
+  section_type
+  ├── Type     : text
+  ├── Nullable : Nullable
+  └── Rule     : Defines which section of the app the show
+                 appeared in. Each app has different sections
+                 to organize content.
+                 Example: 'trending', 'featured', 'top_picks'
+
+  tab
+  ├── Type     : text
+  ├── Nullable : Nullable
+  └── Rule     : Defines which tab inside the app the show
+                 was part of. Tabs are sub-categories within
+                 sections that help users navigate content.
+                 Example: 'Popular', 'New & Hot', 'Top Rated'
+
+  date
+  ├── Type     : date
+  ├── Nullable : NOT NULL
+  └── Rule     : The date on which this entry was recorded.
+                 Tells us which day this show appeared in
+                 this particular section and tab.
+
+  time
+  ├── Type     : time without time zone
+  ├── Nullable : NOT NULL
+  └── Rule     : The time at which this entry was recorded.
+                 Together with date, it tells us the exact
+                 moment when this data was captured.
+
+  date + time (combined meaning):
+  └── Both columns together define WHEN this data came in.
+      Same as view_count table — they track the exact
+      timestamp of when this section/tab/rank entry was made.
+
+KEY RULE:
+  The combination of (show_id + section_type + tab + date + time)
+  must be UNIQUE. A show cannot appear twice in the exact same
+  section, tab, at the exact same date and time.
+  It CAN appear in different sections or different tabs or
+  on different dates — those would be separate valid entries.
+
+  ON DELETE CASCADE — if a show is deleted from shows_master,
+  all its entries in shows_details are automatically deleted.
+
+
+----------------------------------------------------------------
+6. ASSOCIATED TABLE — view_count
+----------------------------------------------------------------
+
+Tracks the total view counts for each show over time.
+Every record tells us — how many views a show got,
+and exactly when (date + time) that data was recorded.
+
+COLUMNS:
+
+  id
+  ├── Type     : integer
+  ├── Nullable : NOT NULL
+  └── Rule     : Serial number / unique identifier for each row
+                 in this table. It is just the row's own ID,
+                 not related to the show directly.
+
+  show_id
+  ├── Type     : integer
+  ├── Nullable : NOT NULL
+  ├── Role     : FOREIGN KEY → shows_master(id)
+  └── Rule     : This is the id from the master table.
+                 It tells us WHICH SHOW this view count
+                 belongs to. Every view count entry is
+                 always tied back to a show via this field.
+
+  view_count
+  ├── Type     : bigint
+  ├── Nullable : Nullable
+  └── Rule     : The total number of views on that show
+                 at the time this record was created.
+                 Stored as bigint to handle very large numbers.
+
+  date
+  ├── Type     : date
+  ├── Nullable : NOT NULL
+  └── Rule     : The DATE on which this view count data
+                 was recorded. Tells us which day the
+                 views were captured.
+
+  time
+  ├── Type     : time without time zone
+  ├── Nullable : NOT NULL
+  └── Rule     : The TIME at which this view count data
+                 was recorded. Together with date, it gives
+                 us the exact timestamp of when this data
+                 entry was made.
+
+  date + time (combined meaning):
+  └── Together these two columns define WHEN the data came in.
+      For example: date = 2024-01-15, time = 14:30:00
+      means this view count was recorded on Jan 15 at 2:30 PM.
+      This allows tracking how views grow over time for a show.
+
+KEY RULE:
+  The combination of (show_id + date + time) must be UNIQUE.
+  Only one view count entry is allowed per show per timestamp.
+  You cannot have two records for the same show at the same
+  date and time.
+
+  ON DELETE CASCADE — if a show is deleted from shows_master,
+  all its view count records are automatically deleted too.
+
+
+----------------------------------------------------------------
+8. DATA RULES (IMPORTANT)
+----------------------------------------------------------------
+
+Rule 1 — Master First:
+  A show MUST be inserted into shows_master before any data
+  can be added to fasttv, shows_details, view_count,
+  or notifications.
+
+Rule 2 — Cascade Delete:
+  Deleting a show from shows_master will automatically delete
+  all related records in shows_details and view_count.
+  fasttv records must be deleted MANUALLY before deleting
+  the show (no cascade on fasttv).
+
+Rule 3 — Unique Show Name:
+  show_name in shows_master must be unique.
+  No two shows can have the same name.
+
+Rule 4 — Unique Episode ID:
+  episode_id in fasttv must be globally unique.
+
+Rule 5 — Unique Schedule Slot:
+  In shows_details, (show_id + section_type + tab + date + time)
+  must be unique. No duplicate schedule entries.
+
+Rule 6 — Unique View Record:
+  In view_count, (show_id + date + time) must be unique.
+  One view count entry per show per timestamp only.
+
+Rule 7 — Valid Show for Notifications:
+  In notifications, show_id must always reference a valid
+  show in shows_master. Notifications cannot exist without
+  a corresponding show.
+
+
+================================================================
+  END OF RULE BOOK | creative_os | Owner: hungama
+================================================================
+
+
+----------------------------------------------------------------
+7. ASSOCIATED TABLE — notifications
+----------------------------------------------------------------
+
+Stores all notifications received related to shows, payments,
+or advertisements. Each row represents one notification —
+what it was about, what it said, where it came from, and
+exactly when it was received.
+
+COLUMNS:
+
+  id
+  ├── Type     : integer
+  ├── Nullable : NOT NULL
+  └── Rule     : Serial number / unique row identifier for
+                 this table. Just a number to uniquely
+                 identify each notification record.
+
+  show_id
+  ├── Type     : integer
+  ├── Nullable : NOT NULL
+  ├── Role     : FOREIGN KEY → shows_master(id)
+  └── Rule     : The id from the master table. Links this
+                 notification to a specific show. Tells us
+                 which show this notification is about.
+
+  notification_type
+  ├── Type     : text
+  ├── Nullable : NOT NULL
+  └── Rule     : Defines what kind of notification this is.
+                 Categorizes the notification by its purpose.
+                 Example values:
+                 - 'payment'       → related to billing or
+                                     transaction activity
+                 - 'advertisement' → promotional or ad-based
+                                     notification
+                 - 'show'          → update or alert about
+                                     a specific show
+
+  content
+  ├── Type     : text
+  ├── Nullable : Nullable
+  └── Rule     : The actual message or body of the notification.
+                 Contains the full text that was sent as part
+                 of this notification.
+                 Example: 'New episode of Mirzapur is now live!'
+
+  source
+  ├── Type     : text
+  ├── Nullable : NOT NULL
+  └── Rule     : Defines which platform or app this notification
+                 came from. Tells us the origin of the
+                 notification.
+                 Example: 'KukuTV', 'FastTV', 'HungamaPlay'
+
+  date
+  ├── Type     : date
+  ├── Nullable : NOT NULL
+  └── Rule     : The date on which this notification was
+                 received. Tells us which day it arrived.
+
+  time
+  ├── Type     : time without time zone
+  ├── Nullable : NOT NULL
+  └── Rule     : The time at which this notification was
+                 received. Together with date, gives the
+                 exact moment the notification arrived.
+
+  date + time (combined meaning):
+  └── Both together tell us the exact timestamp of when
+      the notification was received.
+      Example: date = 2024-01-15, time = 10:45:00 means
+      the notification came in on Jan 15 at 10:45 AM.
+
+KEY RULE:
+  show_id must exist in shows_master before a notification
+  can be inserted — the show must be valid in master table.
